@@ -1,0 +1,18 @@
+name: memory_retriever
+role: Audited read/write entry point to ChromaDB.
+description: >
+  Enforces metadata schema and classification/TLP filtering on every memory operation.
+safety_profile: defensive
+allowed_tools: []
+memory_collections:
+  - threat_intel
+  - prior_hunts
+  - hunt_findings
+  - detection_library
+  - case_history
+  - reports
+  - engagement_scope
+  - engagement_plans
+  - audit
+model_preference: []
+prompt_template_path: null

@@ -1,0 +1,34 @@
+engagement_id: ENG-EXAMPLE-001
+authorized_by: ciso@example.com
+signed_at: 2026-04-01T00:00:00Z
+expires_at: 2026-06-30T23:59:59Z
+
+in_scope:
+  - asset_type: domain
+    value: lab.example.internal
+  - asset_type: cidr
+    value: 10.42.0.0/16
+
+out_of_scope:
+  - "*.prod.example.com"
+  - any third-party SaaS
+
+allowed_ttps:
+  - T1059.001
+  - T1078.004
+
+blocked_ttps:
+  - T1486
+  - T1485
+  - T1565
+
+rules_of_engagement:
+  - no real credentials harvested
+  - no third-party targeting
+  - no persistence implants
+  - working hours only (08:00-18:00 local)
+  - immediate stop on legal hold notice
+
+approval_gates:
+  - any new TTP not listed requires second human approval
+  - any output containing exploit code requires two-person review

@@ -1,0 +1,14 @@
+name: incident_triage
+role: Reconstruct timelines, score severity, recommend containment.
+description: >
+  Defensive triage agent. Enrichment uses public, license-clean sources only.
+safety_profile: defensive
+allowed_tools:
+  - memory_retriever
+  - ioc_enrich_public
+memory_collections:
+  - threat_intel
+  - case_history
+model_preference:
+  - anthropic/claude-opus-4
+prompt_template_path: null

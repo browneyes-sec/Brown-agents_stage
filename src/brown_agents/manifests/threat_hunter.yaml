@@ -1,0 +1,17 @@
+name: threat_hunter
+role: Generate and execute hypothesis-driven threat hunts over telemetry.
+description: >
+  Reads recent threat-intel and prior hunts, drafts hypotheses + queries (KQL/SPL/Sigma),
+  returns a structured HuntPlan. No live execution against systems.
+safety_profile: defensive
+allowed_tools:
+  - memory_retriever
+  - attack_lookup
+memory_collections:
+  - threat_intel
+  - prior_hunts
+  - hunt_findings
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null

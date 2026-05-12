@@ -1,0 +1,15 @@
+name: report_writer
+role: Produce SOC/IR/exec reports from upstream findings.
+description: >
+  Renders markdown reports tailored to audience. Redacts restricted fields.
+safety_profile: defensive
+allowed_tools:
+  - memory_retriever
+memory_collections:
+  - hunt_findings
+  - case_history
+  - detection_library
+  - reports
+model_preference:
+  - anthropic/claude-opus-4
+prompt_template_path: null

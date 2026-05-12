@@ -1,0 +1,15 @@
+name: detection_engineer
+role: Author and refine detection rules (Sigma/KQL/SPL/YARA/Suricata).
+description: >
+  Produces detection logic with tuning notes and test cases. No offensive code.
+safety_profile: defensive
+allowed_tools:
+  - memory_retriever
+  - rule_lint
+  - attack_lookup
+memory_collections:
+  - detection_library
+  - hunt_findings
+model_preference:
+  - anthropic/claude-opus-4
+prompt_template_path: null
