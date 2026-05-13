@@ -1,6 +1,56 @@
 # CLI Architecture
 
-The `bagents` CLI is the operator interface to Brown-agents_stage. It lives under [`cli/`](../cli/) and is intentionally thin: every command dispatches into `brown_agents.*`. The library — not the CLI — enforces `RedTeamScope`, audit, and classification/TLP filtering.
+Two top-level CLIs ship under [`cli/`](../cli/):
+
+- **`brage`** — the management CLI. Hierarchical (`brage <area> <action> [OPTIONS] --flags`) and DTP-aware. Use it for agent orchestration, tool planning, MCP readiness, and suite assessment.
+- **`bagents`** — the original, flat per-task CLI (`hunt`, `detect`, `triage`, `report`). Kept for compatibility.
+
+Both are intentionally thin: every command dispatches into `brown_agents.*`. The library — not the CLI — enforces `RedTeamScope`, audit, classification/TLP filtering, and the DTP safety gates.
+
+## `brage` surface
+
+```
+brage agents list [--json]
+brage agents suite assess --operation {osint|validation|triage}
+
+brage run <agent|suite|operation>
+          [--task '<json>'|@path.json]
+          [--scope <path>] [--case <id>] [--dry-run]
+          [--technique T...] [--target-key kind:value]
+          [--classification ...] [--tlp ...]
+
+brage tools list [--category osint|validation|management|mcp|memory|report]
+brage tools plan <tool> --target <target>
+                        [--scope <path>] [--param key=value]...
+
+brage mcp manifest
+brage mcp serve --stdio
+
+brage version
+```
+
+Examples:
+
+```bash
+brage agents suite assess --operation validation
+brage tools plan nmap_planner --target 10.42.0.0/24 --param rate=polite
+brage tools plan sqlmap_planner --target https://lab.example.internal/login
+brage run osint --task '{"target":"lab.example.internal"}' --dry-run
+brage run validation --technique T1059.001 --target-key cidr:10.42.0.0/16 --dry-run
+brage mcp manifest | jq '.tools[].name'
+```
+
+Console entrypoints are declared in `pyproject.toml`:
+
+```toml
+[project.scripts]
+brage = "cli.brage:main"
+bagents = "cli.bagents:main"
+```
+
+After `pip install -e .`, both are on `PATH`. They can also be run as modules: `python -m cli.brage ...` or `python -m cli.bagents ...`.
+
+## `bagents` surface (legacy)
 
 ## Goals
 

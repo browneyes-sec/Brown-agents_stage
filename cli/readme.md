@@ -7,7 +7,8 @@ This directory is the **CLI surface** for the framework. It is intentionally thi
 ```
 cli/
 ├── __init__.py
-├── bagents.py            # top-level `bagents` CLI (hunt/detect/triage/report/version)
+├── brage.py              # management CLI (agents/run/tools/mcp) — recommended
+├── bagents.py            # legacy task CLI (hunt/detect/triage/report/version)
 ├── tools/                # small, read-only operator utilities
 │   ├── __init__.py
 │   ├── validate_scope.py # validate a RedTeamScope YAML

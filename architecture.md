@@ -95,6 +95,10 @@ This is the high-level entrypoint for the **Brown-agents_stage** defensive cyber
 
 - New to the repo? → [`docs/user-guides/getting-started.md`](docs/user-guides/getting-started.md)
 - Building an agent? → [`docs/user-guides/creating-a-new-agent.md`](docs/user-guides/creating-a-new-agent.md)
-- Operating it? → [`docs/cli.md`](docs/cli.md)
+- Operating it? → [`docs/cli.md`](docs/cli.md) and [`docs/management-layer.md`](docs/management-layer.md)
+- Working with tasks/packets? → [`docs/dtp-spec.md`](docs/dtp-spec.md)
+- Adding a tool / OSINT probe? → [`docs/tools-and-probes.md`](docs/tools-and-probes.md)
+- MCP-readying a deployment? → [`docs/mcp-readiness.md`](docs/mcp-readiness.md)
+- Adapting the OSINT/pentest playbook defensively? → [`docs/playbook-defensive-adaptation.md`](docs/playbook-defensive-adaptation.md)
 - Reviewing safety? → [`docs/audits/security-checklist.md`](docs/audits/security-checklist.md) + [`docs/context-engineering/06-red-team-governance.md`](docs/context-engineering/06-red-team-governance.md)
 - Authoring an ADR? → copy [`docs/adr/0001-openclaw-orchestrator.md`](docs/adr/0001-openclaw-orchestrator.md) as the template.

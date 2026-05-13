@@ -33,8 +33,13 @@ dev = [
   "pyyaml>=6",
 ]
 
+[project.scripts]
+brage = "cli.brage:main"
+bagents = "cli.bagents:main"
+
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["brown_agents*", "cli*"]
 
 [tool.setuptools.package-data]
 "brown_agents.manifests" = ["*.yaml"]
