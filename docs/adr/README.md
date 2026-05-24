@@ -44,3 +44,4 @@ Specific to this repo: does this expand attack surface, weaken a guardrail, or c
 | [0002](0002-chromadb-memory-layer.md) | ChromaDB for persistent vector memory | accepted |
 | [0003](0003-openrouter-provider-abstraction.md) | OpenRouter as primary LLM provider behind `ProviderRouter` | accepted |
 | [0004](0004-defensive-governance-guardrails.md) | Defensive-only posture with `RedTeamScope` authorization gate | accepted |
+| [0005](0005-skills-and-killchain.md) | Skills layer (Vercel-style) and Cyber Kill Chain integration | accepted |

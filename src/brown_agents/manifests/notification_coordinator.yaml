@@ -1,0 +1,16 @@
+name: notification_coordinator
+role: Plan stakeholder notifications; never deliver from this process.
+description: >
+  Validates channel + recipients (no wildcards), assembles an envelope, and
+  hands it off to operators. Auto-send, broadcast lists, and credential /
+  PII inclusion are blocked.
+safety_profile: defensive
+allowed_tools:
+  - memory_query
+memory_collections:
+  - case_history
+  - reports
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null

@@ -28,11 +28,14 @@ Start here:
 
 1. [`architecture.md`](architecture.md) — root architecture entrypoint
 2. [`CLAUDE.md`](CLAUDE.md) — coding agent / contributor context
-3. [`docs/user-guides/getting-started.md`](docs/user-guides/getting-started.md)
-4. [`docs/cli.md`](docs/cli.md) and [`cli/readme.md`](cli/readme.md) — CLI architecture + commands
-5. [`docs/context-engineering/`](docs/context-engineering/) — deep dives on architecture, agents, context packets, memory, LLM routing, red-team governance
-6. [`docs/adr/`](docs/adr/) — Architecture Decision Records
-7. [`docs/audits/`](docs/audits/) — security/safety checklist + audit-log format
+3. [`agents.md`](agents.md) — top-level agent inventory (incl. purple / CKC)
+4. [`skills.md`](skills.md) — Vercel-style skills (CLI surface + inventory)
+5. [`docs/cyberKillchain.md`](docs/cyberKillchain.md) — defensive 8-phase Cyber Kill Chain
+6. [`docs/user-guides/getting-started.md`](docs/user-guides/getting-started.md)
+7. [`docs/cli.md`](docs/cli.md) and [`cli/readme.md`](cli/readme.md) — CLI architecture + commands
+8. [`docs/context-engineering/`](docs/context-engineering/) — deep dives on architecture, agents, context packets, memory, LLM routing, red-team governance
+9. [`docs/adr/`](docs/adr/) — Architecture Decision Records (latest: ADR-0005 skills + CKC)
+10. [`docs/audits/`](docs/audits/) — security/safety checklist + audit-log format
 
 ## Layout
 

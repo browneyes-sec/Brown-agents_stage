@@ -25,6 +25,19 @@ DTPTaskKind = Literal[
     "osint.enrich",
     # Authorized validation planning (perimeter/web/api, dry-run by default)
     "validation.plan",
+    # Authorized purple-team exercise planning (always dry-run by default)
+    "purple.exercise",
+    # Cyber Kill Chain defensive mapping
+    "ckc.plan",
+    # Audit and reporting flows
+    "audit.blueprint",
+    "notify.plan",
+    "schedule.plan",
+    "reassess.plan",
+    "retake.plan",
+    # Skill invocation envelope (Vercel-style composable skills)
+    "skill.invoke",
+    "skill.compose",
     # Suite assessment & meta operations
     "suite.assess",
     # Tool invocation envelope (LangChain-style composable tools)
@@ -45,6 +58,11 @@ ALWAYS_DRY_RUN_KINDS: frozenset[str] = frozenset(
     {
         "validation.plan",
         "tool.invoke",
+        "purple.exercise",
+        "skill.invoke",
+        "skill.compose",
+        "notify.plan",
+        "schedule.plan",
     }
 )
 
@@ -156,6 +174,15 @@ _VALID_KINDS: frozenset[str] = frozenset(
         "memory",
         "osint.enrich",
         "validation.plan",
+        "purple.exercise",
+        "ckc.plan",
+        "audit.blueprint",
+        "notify.plan",
+        "schedule.plan",
+        "reassess.plan",
+        "retake.plan",
+        "skill.invoke",
+        "skill.compose",
         "suite.assess",
         "tool.invoke",
     }

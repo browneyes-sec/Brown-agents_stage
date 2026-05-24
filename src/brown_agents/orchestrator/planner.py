@@ -81,6 +81,71 @@ class LocalPlanner:
                     task=AgentTask(kind="report", payload=payload, case_id=case_id),
                 )
             )
+        elif task_kind == "purple":
+            steps.append(
+                PlanStep(
+                    agent="purple_operator",
+                    task=AgentTask(
+                        kind="purple",
+                        payload=payload,
+                        case_id=case_id,
+                        technique_ids=list(payload.get("technique_ids", [])),
+                    ),
+                )
+            )
+            steps.append(
+                PlanStep(
+                    agent="adversary_emulator",
+                    task=AgentTask(
+                        kind="purple",
+                        payload=payload,
+                        case_id=case_id,
+                        technique_ids=list(payload.get("technique_ids", [])),
+                    ),
+                )
+            )
+        elif task_kind == "ckc":
+            steps.append(
+                PlanStep(
+                    agent="kill_chain_analyst",
+                    task=AgentTask(kind="ckc", payload=payload, case_id=case_id),
+                )
+            )
+        elif task_kind == "audit":
+            steps.append(
+                PlanStep(
+                    agent="audit_writer",
+                    task=AgentTask(kind="audit", payload=payload, case_id=case_id),
+                )
+            )
+        elif task_kind == "notify":
+            steps.append(
+                PlanStep(
+                    agent="notification_coordinator",
+                    task=AgentTask(kind="notify", payload=payload, case_id=case_id),
+                )
+            )
+        elif task_kind == "schedule":
+            steps.append(
+                PlanStep(
+                    agent="workflow_scheduler",
+                    task=AgentTask(kind="schedule", payload=payload, case_id=case_id),
+                )
+            )
+        elif task_kind == "reassess":
+            steps.append(
+                PlanStep(
+                    agent="reassessment_planner",
+                    task=AgentTask(kind="reassess", payload=payload, case_id=case_id),
+                )
+            )
+        elif task_kind == "retake":
+            steps.append(
+                PlanStep(
+                    agent="retake_planner",
+                    task=AgentTask(kind="retake", payload=payload, case_id=case_id),
+                )
+            )
         else:
             steps.append(
                 PlanStep(

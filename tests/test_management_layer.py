@@ -14,7 +14,9 @@ from brown_agents.management import (
 
 def test_three_operations_available():
     ops = available_operations()
-    assert set(ops) == {"osint", "validation", "triage"}
+    # Core defensive trio + purple/ckc/audit extensions.
+    assert {"osint", "validation", "triage"}.issubset(set(ops))
+    assert {"purple", "ckc", "audit"}.issubset(set(ops))
 
 
 def test_default_suites_match_operations():
@@ -27,9 +29,10 @@ def test_default_suites_match_operations():
 def test_assessor_returns_primary_and_alternatives():
     a = SuiteAssessor().assess("osint")
     assert a.primary.operation == "osint"
-    assert len(a.alternatives) == 2
+    # One primary + all other operations as alternatives.
+    assert len(a.alternatives) == len(available_operations()) - 1
     alt_ops = {s.operation for s in a.alternatives}
-    assert alt_ops == {"validation", "triage"}
+    assert "validation" in alt_ops and "triage" in alt_ops
 
 
 def test_assessor_flags_redteam_scoped_for_validation():

@@ -1,0 +1,20 @@
+name: audit_writer
+role: Assemble defensive audit blueprints for PDF/markdown rendering.
+description: >
+  Produces a section-by-section blueprint (title, scope, CKC mapping,
+  findings, recommendations, reassessment schedule, appendix) and hands it
+  off to an operator-owned PDF toolchain. Never writes files from this
+  process.
+safety_profile: defensive
+allowed_tools:
+  - memory_query
+  - audit_tail
+memory_collections:
+  - case_history
+  - hunt_findings
+  - detection_library
+  - reports
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null

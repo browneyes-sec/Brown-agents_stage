@@ -3,7 +3,7 @@
 Surface:
 
   brage agents list [--json]
-  brage agents suite assess --operation {osint|validation|triage}
+  brage agents suite assess --operation {osint|validation|triage|purple|ckc|audit}
 
   brage run <agent-or-suite> --task <text|@file.json>
             [--scope <path>] [--case <id>] [--dry-run]
@@ -12,6 +12,20 @@ Surface:
   brage tools list [--category osint|validation|management|mcp|memory|report]
   brage tools plan <tool> --target <target>
                           [--scope <path>] [--param key=value]...
+
+  brage skills list [--category ...] [--capability ...]
+  brage skills validate <name> [--param key=value]...
+  brage skills run <name> [--param key=value]... [--approve]
+  brage skills compose <name1> <name2> ...
+
+  brage ckc phases
+  brage ckc plan --phase {reconnaissance|...|monetization|all} --target <target>
+                 [--scope <path>] [--dry-run]
+  brage ckc map --operation {osint|validation|triage|purple}
+
+  brage workflows schedule --agent <agent> --cron "..." [--dry-run]
+  brage notify email --to <addr,addr> --subject <s> [--body <text>] [--dry-run]
+  brage reports audit --format pdf [--title <t>] [--audience audit] [--dry-run]
 
   brage mcp manifest
   brage mcp serve --stdio
@@ -41,6 +55,9 @@ from brown_agents.config import load_settings  # noqa: E402
 from brown_agents.dtp.packet import build_task_packet  # noqa: E402
 from brown_agents.dtp.schema import DTPTaskPacket  # noqa: E402
 from brown_agents.governance.audit import AuditLog  # noqa: E402
+from brown_agents.killchain import list_phases as ckc_list_phases  # noqa: E402
+from brown_agents.killchain import map_operation as ckc_map_operation  # noqa: E402
+from brown_agents.killchain import plan_for as ckc_plan_for  # noqa: E402
 from brown_agents.management import (  # noqa: E402
     SuiteAssessor,
     SuiteRunner,
@@ -52,6 +69,7 @@ from brown_agents.mcp import (  # noqa: E402
     build_manifest,
     manifest_to_json,
 )
+from brown_agents.skills import default_skill_registry  # noqa: E402
 from brown_agents.tools.registry import default_registry  # noqa: E402
 
 
@@ -206,6 +224,12 @@ def _kind_for_suite(operation: str, tools: list[str]) -> str:
         return "validation.plan"
     if operation == "triage":
         return "triage"
+    if operation == "purple":
+        return "purple.exercise"
+    if operation == "ckc":
+        return "ckc.plan"
+    if operation == "audit":
+        return "audit.blueprint"
     return "tool.invoke"
 
 
@@ -280,6 +304,221 @@ def cmd_mcp_serve(args: argparse.Namespace) -> int:
         return 1
     server = McpStdioServer()
     return int(server.serve_forever())
+
+
+# ---------- skills ----------
+
+
+def cmd_skills_list(args: argparse.Namespace) -> int:
+    reg = default_skill_registry()
+    rows = reg.describe_all()
+    if args.category:
+        rows = [r for r in rows if r.get("category") == args.category]
+    if args.capability:
+        rows = [r for r in rows if args.capability in r.get("capabilities", [])]
+    _emit(rows)
+    return 0
+
+
+def cmd_skills_validate(args: argparse.Namespace) -> int:
+    reg = default_skill_registry()
+    skill = reg.get(args.name)
+    if skill is None:
+        print(json.dumps({"error": f"unknown skill: {args.name}"}), file=sys.stderr)
+        return 1
+    params = _parse_params(args.param)
+    errors = skill.validate(params)
+    _emit(
+        {
+            "name": skill.name,
+            "version": skill.version,
+            "valid": not errors,
+            "errors": errors,
+            "manifest": skill.manifest().to_dict(),
+        }
+    )
+    return 0 if not errors else 2
+
+
+def cmd_skills_run(args: argparse.Namespace) -> int:
+    reg = default_skill_registry()
+    skill = reg.get(args.name)
+    if skill is None:
+        print(json.dumps({"error": f"unknown skill: {args.name}"}), file=sys.stderr)
+        return 1
+    params = _parse_params(args.param)
+    packet = build_task_packet(
+        kind="skill.invoke",
+        title=f"skill::{skill.name}",
+        description=f"CLI invocation of skill {skill.name}",
+        requested_by=args.actor,
+        payload=params,
+        classification=args.classification,
+        tlp=args.tlp,
+        safety_profile=skill.manifest().safety_profile,
+        execution_mode="dry_run",
+    )
+    result = skill.invoke(params, packet, approve=bool(args.approve))
+    _emit(
+        {
+            "result": result.to_dict(),
+            "packet": packet.to_dict(),
+        }
+    )
+    return 0 if result.status == "ok" else (3 if result.status == "refused" else 2)
+
+
+def cmd_skills_compose(args: argparse.Namespace) -> int:
+    reg = default_skill_registry()
+    missing = [n for n in args.names if reg.get(n) is None]
+    if missing:
+        print(json.dumps({"error": f"unknown skills: {missing}"}), file=sys.stderr)
+        return 1
+    params: dict[str, dict] = {}
+    for raw in args.param or []:
+        if ":" not in raw or "=" not in raw:
+            raise SystemExit(f"--param expects skill:key=value, got: {raw}")
+        sk, kv = raw.split(":", 1)
+        k, v = kv.split("=", 1)
+        params.setdefault(sk.strip(), {})[k.strip()] = v.strip()
+    plan = reg.compose(args.names, params=params)
+    packet = build_task_packet(
+        kind="skill.compose",
+        title=f"skill.compose::{'+'.join(args.names)}",
+        description=f"Composed plan over {len(args.names)} skills",
+        requested_by=args.actor,
+        payload={"skills": list(args.names)},
+        classification=args.classification,
+        tlp=args.tlp,
+        safety_profile="defensive",
+        execution_mode="dry_run",
+    )
+    _emit({"plan": plan.to_dict(), "packet": packet.to_dict()})
+    return 0
+
+
+# ---------- ckc ----------
+
+
+def cmd_ckc_phases(_: argparse.Namespace) -> int:
+    _emit(ckc_list_phases())
+    return 0
+
+
+def cmd_ckc_plan(args: argparse.Namespace) -> int:
+    try:
+        plan = ckc_plan_for(phase=args.phase, target=args.target, scope_path=args.scope)
+    except ValueError as e:
+        print(json.dumps({"error": str(e)}), file=sys.stderr)
+        return 2
+    packet = build_task_packet(
+        kind="ckc.plan",
+        title=f"ckc.plan::{args.phase}",
+        description=f"CKC defensive plan for phase={args.phase} target={args.target}",
+        requested_by=args.actor,
+        payload={"phase": args.phase, "target": args.target},
+        classification=args.classification,
+        tlp=args.tlp,
+        safety_profile="defensive",
+        execution_mode="dry_run" if args.dry_run else "human_review",
+    )
+    _emit({"plan": plan, "packet": packet.to_dict()})
+    return 0
+
+
+def cmd_ckc_map(args: argparse.Namespace) -> int:
+    try:
+        mapping = ckc_map_operation(args.operation)
+    except ValueError as e:
+        print(json.dumps({"error": str(e)}), file=sys.stderr)
+        return 2
+    _emit(mapping)
+    return 0
+
+
+# ---------- workflows ----------
+
+
+def cmd_workflows_schedule(args: argparse.Namespace) -> int:
+    reg = default_skill_registry()
+    skill = reg.get("schedule.cron")
+    if skill is None:
+        print(json.dumps({"error": "schedule.cron skill missing"}), file=sys.stderr)
+        return 1
+    params = {"agent": args.agent, "cron": args.cron}
+    packet = build_task_packet(
+        kind="schedule.plan",
+        title=f"schedule::{args.agent}",
+        description=f"Plan a recurring run for {args.agent} ({args.cron!r})",
+        requested_by=args.actor,
+        payload=params,
+        classification=args.classification,
+        tlp=args.tlp,
+        safety_profile="defensive",
+        execution_mode="dry_run",
+    )
+    result = skill.invoke(params, packet)
+    _emit({"result": result.to_dict(), "packet": packet.to_dict()})
+    return 0 if result.status == "ok" else 3
+
+
+# ---------- notify ----------
+
+
+def cmd_notify_email(args: argparse.Namespace) -> int:
+    reg = default_skill_registry()
+    skill = reg.get("notify.email")
+    if skill is None:
+        print(json.dumps({"error": "notify.email skill missing"}), file=sys.stderr)
+        return 1
+    params = {"to": args.to, "subject": args.subject, "body": args.body or ""}
+    packet = build_task_packet(
+        kind="notify.plan",
+        title=f"notify.email::{args.subject}",
+        description="Plan an outbound email envelope (no delivery).",
+        requested_by=args.actor,
+        payload=params,
+        classification=args.classification,
+        tlp=args.tlp,
+        safety_profile="defensive",
+        execution_mode="dry_run",
+    )
+    result = skill.invoke(params, packet)
+    _emit({"result": result.to_dict(), "packet": packet.to_dict()})
+    return 0 if result.status == "ok" else 3
+
+
+# ---------- reports ----------
+
+
+def cmd_reports_audit(args: argparse.Namespace) -> int:
+    if args.format != "pdf":
+        print(json.dumps({"error": f"unsupported format: {args.format}"}), file=sys.stderr)
+        return 2
+    reg = default_skill_registry()
+    skill = reg.get("report.pdf.audit")
+    if skill is None:
+        print(json.dumps({"error": "report.pdf.audit skill missing"}), file=sys.stderr)
+        return 1
+    params = {
+        "title": args.title,
+        "audience": args.audience,
+        "case_id": args.case or "unspecified",
+    }
+    packet = build_task_packet(
+        kind="audit.blueprint",
+        title=f"reports.audit::{args.title}",
+        description="Plan a defensive audit PDF (no file write).",
+        requested_by=args.actor,
+        payload=params,
+        classification=args.classification,
+        tlp=args.tlp,
+        safety_profile="defensive",
+        execution_mode="dry_run" if args.dry_run else "human_review",
+    )
+    result = skill.invoke(params, packet)
+    _emit({"result": result.to_dict(), "packet": packet.to_dict()})
+    return 0 if result.status == "ok" else 3
 
 
 # ---------- version ----------
@@ -360,6 +599,105 @@ def build_parser() -> argparse.ArgumentParser:
     ms = mcp_sub.add_parser("serve", help="Serve over stdio (read-only stub).")
     ms.add_argument("--stdio", action="store_true", default=True)
     ms.set_defaults(func=cmd_mcp_serve)
+
+    # skills
+    skills = sub.add_parser("skills", help="Discover, validate, run, and compose skills.")
+    skills_sub = skills.add_subparsers(dest="skills_cmd", required=True)
+    sl = skills_sub.add_parser("list", help="List skills.")
+    sl.add_argument("--category", default=None)
+    sl.add_argument("--capability", default=None)
+    sl.set_defaults(func=cmd_skills_list)
+
+    sv = skills_sub.add_parser("validate", help="Validate skill inputs.")
+    sv.add_argument("name")
+    sv.add_argument("--param", action="append", default=[], help="key=value, repeatable.")
+    sv.set_defaults(func=cmd_skills_validate)
+
+    sr = skills_sub.add_parser("run", help="Render a skill's dry-run plan.")
+    sr.add_argument("name")
+    sr.add_argument("--param", action="append", default=[], help="key=value, repeatable.")
+    sr.add_argument(
+        "--approve",
+        action="store_true",
+        default=False,
+        help="Request approval gate (still refuses without operator-side gate).",
+    )
+    sr.set_defaults(func=cmd_skills_run)
+
+    sc = skills_sub.add_parser("compose", help="Compose multiple skills into one plan.")
+    sc.add_argument("names", nargs="+", help="Skill names in order.")
+    sc.add_argument(
+        "--param",
+        action="append",
+        default=[],
+        help="skill:key=value, repeatable.",
+    )
+    sc.set_defaults(func=cmd_skills_compose)
+
+    # ckc
+    ckc = sub.add_parser("ckc", help="Cyber Kill Chain mapping and planning.")
+    ckc_sub = ckc.add_subparsers(dest="ckc_cmd", required=True)
+    cp = ckc_sub.add_parser("phases", help="List the 8 CKC phases.")
+    cp.set_defaults(func=cmd_ckc_phases)
+
+    cplan = ckc_sub.add_parser("plan", help="Render a defensive CKC plan.")
+    cplan.add_argument(
+        "--phase",
+        required=True,
+        choices=[
+            "reconnaissance",
+            "weaponization",
+            "delivery",
+            "exploitation",
+            "installation",
+            "command_and_control",
+            "actions_on_objectives",
+            "monetization",
+            "all",
+        ],
+    )
+    cplan.add_argument("--target", required=True)
+    cplan.add_argument("--scope", default=None)
+    cplan.add_argument("--dry-run", action="store_true", default=True)
+    cplan.set_defaults(func=cmd_ckc_plan)
+
+    cmap = ckc_sub.add_parser("map", help="Map a Brown-agents operation to CKC phases.")
+    cmap.add_argument(
+        "--operation",
+        required=True,
+        choices=["osint", "validation", "triage", "purple"],
+    )
+    cmap.set_defaults(func=cmd_ckc_map)
+
+    # workflows
+    wf = sub.add_parser("workflows", help="Plan recurring agent workflows (no registration).")
+    wf_sub = wf.add_subparsers(dest="workflows_cmd", required=True)
+    ws = wf_sub.add_parser("schedule", help="Plan a recurring workflow.")
+    ws.add_argument("--agent", required=True)
+    ws.add_argument("--cron", required=True, help='Five-field cron, e.g. "0 6 * * *".')
+    ws.add_argument("--dry-run", action="store_true", default=True)
+    ws.set_defaults(func=cmd_workflows_schedule)
+
+    # notify
+    notify = sub.add_parser("notify", help="Plan outbound notifications (no delivery).")
+    notify_sub = notify.add_subparsers(dest="notify_cmd", required=True)
+    ne = notify_sub.add_parser("email", help="Plan an outbound email envelope.")
+    ne.add_argument("--to", required=True, help="Comma-separated recipients, no wildcards.")
+    ne.add_argument("--subject", required=True)
+    ne.add_argument("--body", default=None)
+    ne.add_argument("--dry-run", action="store_true", default=True)
+    ne.set_defaults(func=cmd_notify_email)
+
+    # reports
+    reports = sub.add_parser("reports", help="Plan reports (no file write).")
+    reports_sub = reports.add_subparsers(dest="reports_cmd", required=True)
+    ra = reports_sub.add_parser("audit", help="Plan a defensive audit report.")
+    ra.add_argument("--format", default="pdf", choices=["pdf"])
+    ra.add_argument("--title", default="Defensive Audit Report")
+    ra.add_argument("--audience", default="audit", choices=["soc", "ir", "exec", "audit"])
+    ra.add_argument("--case", default=None)
+    ra.add_argument("--dry-run", action="store_true", default=True)
+    ra.set_defaults(func=cmd_reports_audit)
 
     # version
     v = sub.add_parser("version", help="Print the framework version.")

@@ -10,7 +10,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-Operation = Literal["osint", "validation", "triage"]
+Operation = Literal["osint", "validation", "triage", "purple", "ckc", "audit"]
 
 
 OPERATION_DESCRIPTIONS: dict[str, str] = {
@@ -22,6 +22,21 @@ OPERATION_DESCRIPTIONS: dict[str, str] = {
     "triage": (
         "Defensive detection, triage, and reporting workflow over telemetry "
         "and alerts."
+    ),
+    "purple": (
+        "Authorized purple-team exercise planning. Pairs adversary emulation "
+        "(no payloads / no real C2) with detection coverage and lessons-learned "
+        "reporting. Always dry-run by default; requires a signed RedTeamScope."
+    ),
+    "ckc": (
+        "Cyber Kill Chain defensive mapping. Phase-by-phase plan covering "
+        "allowed probes, required approvals, blocked actions, evidence, and "
+        "detection outputs."
+    ),
+    "audit": (
+        "Audit and reporting flow: assemble a defensive audit blueprint, "
+        "schedule reassessments, and notify stakeholders. No deliveries are "
+        "performed from this process."
     ),
 }
 
@@ -48,7 +63,7 @@ class SuiteAssessment:
 
 
 def available_operations() -> list[str]:
-    return ["osint", "validation", "triage"]
+    return ["osint", "validation", "triage", "purple", "ckc", "audit"]
 
 
 def default_suites() -> dict[str, SuiteSpec]:
@@ -141,6 +156,96 @@ def default_suites() -> dict[str, SuiteSpec]:
             rationale=(
                 "Read-only over telemetry. Containment recommendations come from "
                 "incident_triage; detection_engineer fills gaps; report_writer formalizes."
+            ),
+        ),
+        "purple": SuiteSpec(
+            operation="purple",
+            name="purple_team_exercise",
+            description=(
+                "Authorized purple-team exercise. Pairs adversary emulation "
+                "(no payloads, no real C2, no destructive impact) with detection "
+                "rule drafting and a lessons-learned report."
+            ),
+            agents=[
+                "purple_operator",
+                "adversary_emulator",
+                "detection_engineer",
+                "kill_chain_analyst",
+                "report_writer",
+            ],
+            tools=[
+                "scope_validate",
+                "attack_lookup",
+                "memory_query",
+                "manifest_dump",
+            ],
+            safety_profile="redteam-scoped",
+            default_execution_mode="dry_run",
+            rationale=(
+                "Every emulated TTP gets a paired detection draft. Always-blocked "
+                "TTPs are refused even with scope. No exploit code, no real C2."
+            ),
+            references=[
+                "https://attack.mitre.org/",
+                "https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html",
+            ],
+        ),
+        "ckc": SuiteSpec(
+            operation="ckc",
+            name="cyber_kill_chain_mapping",
+            description=(
+                "Defensive Cyber Kill Chain mapping over the 8-phase model "
+                "(Lockheed 7 + Microsoft Monetization)."
+            ),
+            agents=[
+                "kill_chain_analyst",
+                "detection_engineer",
+                "report_writer",
+            ],
+            tools=[
+                "attack_lookup",
+                "memory_query",
+                "manifest_dump",
+            ],
+            safety_profile="defensive",
+            default_execution_mode="human_review",
+            rationale=(
+                "Phase-by-phase analysis emits allowed probes, required "
+                "approvals, blocked actions, evidence requirements, and "
+                "detection outputs."
+            ),
+            references=[
+                "https://www.lockheedmartin.com/en-us/capabilities/cyber/cyber-kill-chain.html",
+                "https://www.microsoft.com/en-us/security/business/security-101/what-is-cyber-kill-chain",
+            ],
+        ),
+        "audit": SuiteSpec(
+            operation="audit",
+            name="audit_and_reporting",
+            description=(
+                "Assemble a defensive audit blueprint, plan reassessments, and "
+                "stage stakeholder notifications. No deliveries occur from this "
+                "process."
+            ),
+            agents=[
+                "audit_writer",
+                "reassessment_planner",
+                "retake_planner",
+                "notification_coordinator",
+                "workflow_scheduler",
+                "report_writer",
+            ],
+            tools=[
+                "audit_tail",
+                "manifest_dump",
+                "memory_query",
+            ],
+            safety_profile="defensive",
+            default_execution_mode="human_review",
+            rationale=(
+                "Audit blueprint + reassessment/retake planning + email/cron "
+                "envelopes are all dry-run; operators hand off to their MTA / "
+                "scheduler / PDF toolchain."
             ),
         ),
     }

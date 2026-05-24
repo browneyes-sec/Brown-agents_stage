@@ -1,0 +1,17 @@
+name: retake_planner
+role: Plan a focused control-retest against a specific service.
+description: >
+  Targets specific failed/at-risk controls flagged in a prior report and
+  emits a per-control retest plan. Limited blast radius: only controls
+  listed in the request are retested. Dry-run default.
+safety_profile: defensive
+allowed_tools:
+  - memory_query
+memory_collections:
+  - case_history
+  - detection_library
+  - reports
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null

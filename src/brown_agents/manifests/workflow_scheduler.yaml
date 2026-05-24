@@ -1,0 +1,17 @@
+name: workflow_scheduler
+role: Plan recurring agent workflows; never register schedules.
+description: >
+  Validates a cron expression + target agent/suite and emits an install
+  descriptor for the operator's controlled scheduler. Never modifies the
+  host crontab or any scheduler. All recurring runs default to --dry-run.
+safety_profile: defensive
+allowed_tools:
+  - scope_validate
+  - manifest_dump
+memory_collections:
+  - case_history
+  - reports
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null

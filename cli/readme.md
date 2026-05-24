@@ -58,6 +58,37 @@ This is the area to add multi-step or scope-gated operations:
 
 See [`docs/cli.md`](../docs/cli.md) for the broader CLI architecture and the safety contract.
 
+## `brage` — extended surfaces
+
+The `brage` CLI now also exposes the skills layer and Cyber Kill Chain mapping:
+
+```bash
+# Skills (Vercel-style)
+brage skills list
+brage skills validate notify.email --param to=soc@example.internal --param subject=alert
+brage skills run report.pdf.audit --param title="Q2 audit" --param audience=audit
+brage skills compose ckc.plan report.pdf.audit \
+  --param ckc.plan:phase=reconnaissance --param ckc.plan:target=lab.example.internal
+
+# Cyber Kill Chain
+brage ckc phases
+brage ckc plan --phase reconnaissance --target lab.example.internal --dry-run
+brage ckc map  --operation purple
+
+# Scheduler / notify / reports (dry-run only; no I/O)
+brage workflows schedule --agent triage --cron "0 6 * * *"
+brage notify email --to soc@example.internal --subject "test" --body "..." --dry-run
+brage reports audit --format pdf --title "Q2 audit" --audience audit --dry-run
+
+# New suites
+brage agents suite assess --operation purple
+brage agents suite assess --operation ckc
+brage agents suite assess --operation audit
+```
+
+See [`/skills.md`](../skills.md), [`/agents.md`](../agents.md), and
+[`docs/cyberKillchain.md`](../docs/cyberKillchain.md) for the full inventory.
+
 ## Roadmap
 
 - Console-script entrypoint `bagents = cli.bagents:main` in `pyproject.toml`.

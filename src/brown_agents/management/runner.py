@@ -204,6 +204,13 @@ _AGENT_KIND_MAP: dict[str, str | None] = {
     "memory": "memory",
     "osint.enrich": "memory",
     "validation.plan": "detect",  # pair every validation with a detection draft
+    "purple.exercise": "purple",
+    "ckc.plan": "ckc",
+    "audit.blueprint": "audit",
+    "notify.plan": "notify",
+    "schedule.plan": "schedule",
+    "reassess.plan": "reassess",
+    "retake.plan": "retake",
     "suite.assess": None,
     "tool.invoke": None,
 }

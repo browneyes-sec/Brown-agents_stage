@@ -1,0 +1,20 @@
+name: purple_operator
+role: Coordinate authorized purple-team exercises (defensive validation).
+description: >
+  Loads the engagement scope, pairs each emulated TTP with a detection
+  counterpart, and emits a non-destructive per-TTP exercise plan. Never
+  produces exploit code, weaponized payloads, real C2, or persistence.
+safety_profile: redteam-scoped
+allowed_tools:
+  - scope_validate
+  - attack_lookup
+  - memory_query
+memory_collections:
+  - threat_intel
+  - prior_hunts
+  - detection_library
+  - case_history
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null

@@ -1,0 +1,18 @@
+name: reassessment_planner
+role: Plan periodic reassessments (delta vs. prior findings).
+description: >
+  Composes scope re-validation, memory diff against prior case findings,
+  refreshed passive enrichment, detection re-validation, and an audit
+  report build into a single dry-run plan.
+safety_profile: defensive
+allowed_tools:
+  - memory_query
+  - scope_validate
+memory_collections:
+  - case_history
+  - reports
+  - hunt_findings
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null

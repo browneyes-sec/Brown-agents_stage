@@ -1,0 +1,19 @@
+name: kill_chain_analyst
+role: Map findings and operations onto the Cyber Kill Chain (defensive).
+description: >
+  Produces phase-by-phase defensive plans (allowed probes, required
+  approvals, blocked actions, evidence requirements, detection outputs) and
+  maps Brown-agents operations to the 8 CKC phases (Lockheed 7 + Microsoft
+  Monetization).
+safety_profile: defensive
+allowed_tools:
+  - attack_lookup
+  - memory_query
+memory_collections:
+  - threat_intel
+  - case_history
+  - hunt_findings
+model_preference:
+  - anthropic/claude-opus-4
+  - anthropic/claude-sonnet-4
+prompt_template_path: null
